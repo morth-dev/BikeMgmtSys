@@ -8,3 +8,7 @@ const request = axios.create({
 export function register(data) {
     return request.post('/api/user/register', data)
 }
+
+export function login(data) {
+    return request.post('/api/user/login', data)
+}

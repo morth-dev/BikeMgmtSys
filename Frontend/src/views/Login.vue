@@ -33,20 +33,102 @@
         </p>
       </form>
     </div>
+    <!-- 自定义弹窗：成功与失败提示都通过弹窗展示 -->
+    <MessageModal
+        v-model:visible="modal.visible"
+        :message="modal.message"
+        :type="modal.type"
+        @update:visible="onModalClose"
+    />
   </div>
 </template>
 
 <script setup>
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { login } from '../api/user.js'
+import MessageModal from '../components/MessageModal.vue'
+
+const router = useRouter()
 
 const form = ref({
   username: '',
   password: '',
 })
 
-const handleLogin = () => {
-  console.log('登录数据：', form.value)
-  console.log('JSON数据：', JSON.stringify(form.value))
+
+// 弹窗数据
+const modal = ref({
+  visible: false,
+  message: '',
+  type: 'info' // success / error / info
+})
+
+// 登录成功后是否待跳转
+const shouldRedirect = ref(false)
+
+// 打开弹窗的辅助函数
+const openModal = (message, type = 'info') => {
+  modal.value.message = message
+  modal.value.type = type
+  modal.value.visible = true
+}
+// 登录
+const handleLogin = async () => {
+
+  // 1. 判断用户名
+  if (!form.value.username) {
+    openModal('请输入用户名', 'error')
+    return
+  }
+
+  // 2. 判断密码
+  if (!form.value.password) {
+    openModal('请输入密码', 'error')
+    return
+  }
+
+  try {
+
+    // 调用后端注册接口
+    //async函数与await配对
+    const response = await login({
+      username: form.value.username,
+      password: form.value.password
+    })
+
+    console.log('后端返回的数据：', response.data)
+    console.log('JSON数据：', JSON.stringify(form.value))
+
+    // 登录成功 - 保存用户信息（跳转在弹窗关闭后进行）
+    if (response.data && response.data.id) {
+      localStorage.setItem('user', JSON.stringify(response.data))
+      shouldRedirect.value = true
+    }
+
+    // 先展示成功提示
+    openModal(response.data.message || '登录成功', 'success')
+
+  } catch (error) {
+
+    console.error('登录失败：', error)
+
+    if (error.response) {
+      // 后端返回的错误信息 - 弹窗展示
+      openModal(error.response.data.message || '登录失败', 'error')
+    } else {
+      // 无法连接服务器 - 以额外弹窗形式展示
+      openModal('无法连接服务器，请检查后端是否启动', 'error')
+    }
+  }
+}
+
+// 弹窗关闭时：登录成功则进入主界面
+const onModalClose = () => {
+  if (shouldRedirect.value) {
+    shouldRedirect.value = false
+    router.push('/home/workbench')
+  }
 }
 </script>
 
