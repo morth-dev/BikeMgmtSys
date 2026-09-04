@@ -9,5 +9,4 @@ public class BikeMgmtSysApplication {
     public static void main(String[] args) {
         SpringApplication.run(BikeMgmtSysApplication.class, args);
     }
-
 }
