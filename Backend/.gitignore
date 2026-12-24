@@ -31,3 +31,6 @@ build/
 
 ### VS Code ###
 .vscode/
+
+### 物联网模拟器凭证（含 MQTT 密码，禁止提交）###
+iot-simulator.local.json

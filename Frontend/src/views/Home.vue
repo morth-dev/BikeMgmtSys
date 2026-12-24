@@ -1,6 +1,6 @@
 <template>
   <!-- ===================================================================
-       自行车管理系统 · 登录后主界面框架 (Home.vue)
+       电动自行车物联网监控系统 · 登录后主界面框架 (Home.vue)
        整体结构（横向三层）：
        ┌─────────────────────────────┬───────────────────────────────┐
        │ ① 侧边栏 layout-aside       │ ② 顶栏 layout-header          │
@@ -18,7 +18,7 @@
         <div class="logo-box">
           <span class="logo-icon">🚲</span>
           <transition name="fade">
-            <span v-if="!collapsed" class="logo-text">自行车管理系统</span>
+            <span v-if="!collapsed" class="logo-text">电动自行车物联网监控系统</span>
           </transition>
         </div>
       </div>
@@ -36,6 +36,18 @@
           <el-menu-item index="/home/workbench">
             <el-icon><DataBoard /></el-icon>
             <template #title>工作台</template>
+          </el-menu-item>
+
+          <!-- 地图查看：高德地图展示有坐标车辆的实时位置 -->
+          <el-menu-item index="/home/map">
+            <el-icon><MapLocation /></el-icon>
+            <template #title>地图查看</template>
+          </el-menu-item>
+
+          <!-- AI 助手：自然语言查车（只读，不修改数据） -->
+          <el-menu-item index="/home/ai/chat">
+            <el-icon><MagicStick /></el-icon>
+            <template #title>AI 助手</template>
           </el-menu-item>
 
           <el-sub-menu index="bike">
@@ -144,8 +156,8 @@
 import { ref, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
-  DataBoard, Van, Timer, User, DataAnalysis, Setting,
-  Expand, Fold, QuestionFilled, Bell, ArrowDown, SwitchButton
+  DataBoard, MapLocation, Van, Timer, User, DataAnalysis, Setting,
+  Expand, Fold, QuestionFilled, Bell, ArrowDown, SwitchButton, MagicStick
 } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 
@@ -169,6 +181,8 @@ const userName = computed(() => {
 /* ---------- 面包屑（根据当前路由路径取菜单名，无匹配显示"工作台"） ---------- */
 const menuTitleMap = {
   '/home/workbench': '工作台',
+  '/home/map': '地图查看',
+  '/home/ai/chat': 'AI 助手',
   '/home/bike/list': '车辆列表',
   '/home/bike/type': '车辆类型',
   '/home/bike/repair': '维修保养',
@@ -259,10 +273,11 @@ const handleUserCommand = (command) => {
 }
 
 .logo-text {
-  font-size: 17px;
+  font-size: 13px;
   font-weight: 600;
   color: #fff;
-  letter-spacing: 1px;
+  letter-spacing: 0;
+  line-height: 1.3;
   white-space: nowrap;
 }
 

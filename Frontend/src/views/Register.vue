@@ -1,7 +1,7 @@
 <template>
   <div class="register-container">
     <div class="register-box">
-      <h1>自行车管理系统</h1>
+      <h1>电动自行车物联网监控系统</h1>
       <h2>用户注册</h2>
 
       <form @submit.prevent="handleRegister">
@@ -156,6 +156,7 @@ const handleRegister = async () => {
 h1 {
   text-align: center;
   margin-bottom: 10px;
+  font-size: 26px;
 }
 
 h2 {

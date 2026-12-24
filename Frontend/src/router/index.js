@@ -3,7 +3,17 @@ import Register from '../views/Register.vue'
 import Login from '../views/Login.vue'
 import Home from '../views/Home.vue'
 import Workbench from '../views/home/Workbench.vue'
-import Placeholder from '../views/home/Placeholder.vue'
+import BikeMap from '../views/home/BikeMap.vue'
+import BikeList from '../views/home/BikeList.vue'
+import BikeType from '../views/home/BikeType.vue'
+import BikeRepair from '../views/home/BikeRepair.vue'
+import UserMember from '../views/home/UserMember.vue'
+import UserSystem from '../views/home/UserSystem.vue'
+import Settings from '../views/home/Settings.vue'
+import RentList from '../views/home/RentList.vue'
+import RentReturn from '../views/home/RentReturn.vue'
+import Statistics from '../views/home/Statistics.vue'
+import AiChat from '../views/home/AiChat.vue'
 
 const router = createRouter({
   history: createWebHistory(),
@@ -38,22 +48,28 @@ const router = createRouter({
         // 工作台
         { path: 'workbench', name: 'Workbench', component: Workbench },
 
+        // 地图查看（高德地图展示有坐标的车辆实时位置）
+        { path: 'map', name: 'BikeMap', component: BikeMap },
+
+        // AI 助手（自然语言查车，只读）
+        { path: 'ai/chat', name: 'AiChat', component: AiChat },
+
         // 车辆管理
-        { path: 'bike/list', name: 'BikeList', component: Placeholder },
-        { path: 'bike/type', name: 'BikeType', component: Placeholder },
-        { path: 'bike/repair', name: 'BikeRepair', component: Placeholder },
+        { path: 'bike/list', name: 'BikeList', component: BikeList },
+        { path: 'bike/type', name: 'BikeType', component: BikeType },
+        { path: 'bike/repair', name: 'BikeRepair', component: BikeRepair },
 
         // 租借记录
-        { path: 'rent/list', name: 'RentList', component: Placeholder },
-        { path: 'rent/return', name: 'RentReturn', component: Placeholder },
+        { path: 'rent/list', name: 'RentList', component: RentList },
+        { path: 'rent/return', name: 'RentReturn', component: RentReturn },
 
         // 用户管理
-        { path: 'user/member', name: 'UserMember', component: Placeholder },
-        { path: 'user/system', name: 'UserSystem', component: Placeholder },
+        { path: 'user/member', name: 'UserMember', component: UserMember },
+        { path: 'user/system', name: 'UserSystem', component: UserSystem },
 
         // 统计报表 / 系统设置
-        { path: 'statistics', name: 'Statistics', component: Placeholder },
-        { path: 'settings', name: 'Settings', component: Placeholder }
+        { path: 'statistics', name: 'Statistics', component: Statistics },
+        { path: 'settings', name: 'Settings', component: Settings }
       ]
     }
   ]

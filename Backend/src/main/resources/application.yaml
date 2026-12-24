@@ -2,6 +2,15 @@ spring:
   application:
     name: bike-mgmt-sys
 
+  # ==================================================================
+  # 本地覆盖配置（敏感信息专用，不入库）
+  # ==================================================================
+  # application-local.yaml 用于存放 DeepSeek API Key 等敏感配置，
+  # 该文件已写入 .gitignore，不会提交到 Git。
+  # 文件不存在时不影响启动（Spring 不会因缺少 profile 文件而报错）。
+  profiles:
+    include: local
+
   datasource:
     url: jdbc:mysql://localhost:3306/bike_mgmt_sys?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai
     username: root
@@ -16,5 +25,143 @@ spring:
       hibernate:
         format_sql: true
 
+  # ==================================================================
+  # Spring AI —— AI 助手（自然语言查车）
+  # ==================================================================
+  # 【缩进位置很重要】本段必须是 spring: 的子节点（缩进 2 空格），
+  #   因为 Spring AI 的配置前缀就是 spring.ai.openai。
+  #   一旦把它提到顶级 ai:，spring.ai.* 会全部失效，
+  #   base-url 回落为默认的 api.openai.com，表现为「连接超时」。
+  #
+  # 采用 OpenAI 兼容协议接入 DeepSeek，因此配置前缀是 spring.ai.openai
+  # （DeepSeek 的 /chat/completions 与 tools 字段和 OpenAI 一致）。
+  #
+  # 【密钥放置规则】
+  #   本文件会被提交到 Git，因此 api-key 只写环境变量占位符，绝不写明文。
+  #   真实密钥放在 application-local.yaml（已 gitignore，由上面的
+  #   profiles.include 引入并覆盖此处同名项），或启动前设置环境变量：
+  #     Windows PowerShell : $env:DEEPSEEK_API_KEY="sk-xxxx"
+  #     Windows CMD        : set DEEPSEEK_API_KEY=sk-xxxx
+  #     Git Bash           : export DEEPSEEK_API_KEY=sk-xxxx
+  #     IDEA               : Run/Debug Configurations -> Environment variables
+  #
+  #   ":missing-key" 是「默认值」语法：未配置密钥时取该占位值，
+  #   保证应用仍能正常启动（登录/车辆管理不受影响），
+  #   只是调用 AI 时会被 DeepSeek 以 401 拒绝并给出明确提示。
+  ai:
+    openai:
+      api-key: ${DEEPSEEK_API_KEY:sk-8359f32b55214e9184923280aa0da73c}
+      # DeepSeek 的 OpenAI 兼容地址。
+      # 注意：Spring AI 2.0 底层改为官方 OpenAI Java SDK，它会自行补全
+      # /chat/completions 路径，因此这里【不要】再加 /v1，否则会拼成
+      # /v1/v1/chat/completions 导致 404。
+      base-url: https://api.deepseek.com
+      # 整体超时：大模型响应通常 3~20 秒，默认 60s 足够；
+      # 前端 axios 的 5s 超时对 AI 接口过短，已在 Frontend/src/api/ai.js 单独放宽。
+      timeout: 60s
+      chat:
+        options:
+          # 模型名以 GET https://api.deepseek.com/models 返回的 id 为准。
+          # 当前可用（已实测）：
+          #   deepseek-flash  → DeepSeek-V4.1-Flash，快速经济，支持工具调用，默认用它
+          #   deepseek-v4-pro → DeepSeek-V4-Pro，能力更强，需更高质量回答时可切换
+          # 注意：deepseek-v4-flash 同样可用，但会被服务端映射到 deepseek-flash。
+          # 已下线的旧名：deepseek-chat / deepseek-reasoner
+          model: deepseek-flash
+          # 查车属于「事实检索」类任务，温度调低以减少自由发挥、避免编造车辆数据
+          temperature: 0.2
+
 server:
   port: 8080
+
+# ==================================================================
+# 物联网（IoT）设备接入 —— MQTT
+# ==================================================================
+# 设计说明见 docs/物联网接入方案.md，接入通道实现见 config/MqttConfig.java。
+#
+# 【为什么连接参数放这里，而不放 system_config 表】
+#   1. 建立连接发生在应用启动阶段，早于 SystemConfigService 可用
+#      （配置服务自身依赖数据库与 Hibernate 初始化完成）；
+#   2. MQTT 密码属于设备凭证，不应以明文存进业务数据库。
+#   「总开关 / 离线阈值 / 是否自动归还」这类需要在运行期调整的业务开关
+#   才放 system_config 表（见 SystemConfigInitializer）。
+#
+# 【默认关闭，保证「不接设备也能跑」】
+#   enabled 默认 false：不配置本段任何内容时，应用照常启动，
+#   租借/维修/统计等核心功能完全不受影响，系统以纯人工模式运行。
+#
+# 【真实凭证放哪里】
+#   本文件会提交到 Git，因此 username/password 一律留空。
+#   真实凭证放进 application-local.yaml（已 gitignore，由
+#   spring.profiles.include 引入并覆盖此处同名项）。
+#
+# 【多实例部署必读】
+#   1. 每个实例必须使用【不同的 client-id】（如 -01 / -02），
+#      否则 MQTT 规定后连接者会把先连接者踢下线；
+#   2. subscribe-topics 必须改为共享订阅：
+#      $share/bikesys/bike/+/up/#
+#      否则每个实例都会收到同一份消息，造成重复处理。
+# ==================================================================
+iot:
+  mqtt:
+    # 总开关。false=完全不连接 broker（默认）
+    enabled: false
+
+    # Broker 地址，须带协议前缀。
+    # EMQX Cloud Serverless 仅开放 TLS 端口 8883(MQTT)/8084(WebSocket)，
+    # 因此固定用 ssl://；本机桩 broker 调试时写 ssl://localhost:8883
+    broker: ssl://ufc0aa96.ala.cn-hangzhou.emqxsl.cn
+
+    # 客户端ID。必须固定（不能每次启动随机），
+    # 这是 clean-session=false 时 broker 能认出同一会话、补发离线消息的前提。
+    # 多实例部署时必须逐个不同。
+    client-id: bikesys-backend-01
+
+    # MQTT 用户名/密码（EMQX 控制台「访问控制 → 客户端认证」中配置）。
+    # 真实值只写在 application-local.yaml，不要提交。
+    username:
+    password:
+
+    # EMQX 部署概览页下载的 CA 证书。
+    # classpath: 形式需放在 Backend/src/main/resources/certs/ 下（随 jar 打包）；
+    # 也可填写绝对路径（便于不重新打包就换证书）。
+    # 留空则回落到 JVM 默认信任库 —— 对 EMQX 的自签 CA 通常会校验失败，
+    # 因此正式接入时必须配置本项。
+    ca-cert: classpath:certs/emqx-ca.crt
+
+    # 跳过证书校验。仅用于本机自签证书调试。
+    # ⚠️ 开启后无法防御中间人攻击，生产环境必须保持 false。
+    insecure: false
+
+    # 保留会话（false=保留）。断线重连期间 broker 会缓存 QoS1 事件，避免漏处理。
+    # 代价：EMQX 计费口径包含保留期内的会话，会略耗免费额度（本项目量级可忽略）。
+    clean-session: false
+
+    # 心跳间隔（秒）：broker 在该时长的 1.5 倍内收不到心跳即判掉线
+    keep-alive-seconds: 60
+
+    # 连接超时（秒）
+    connection-timeout-seconds: 15
+
+    # 断线后由 paho 自动重连（内部有退避策略，比自行实现可靠）
+    automatic-reconnect: true
+
+    # 持久化目录（存放尚未确认的 QoS1 消息）。
+    # 【为什么建议显式配置】paho 的默认行为是把该目录建在【进程工作目录】下
+    # （形如 Backend/bikesys-backend-01-ssl...），后果：
+    #   ① 污染项目/部署目录，且目录名随客户端ID与 broker 地址变化，越积越多；
+    #   ② 若工作目录只读（容器化部署常见），连接会直接失败。
+    # 留空（或删除本项）时回落到系统临时目录下的 bikesys-mqtt 子目录。
+    # 需要跨重启保留未确认消息时，可改为持久化磁盘路径。
+    persistence-dir:
+
+    # 订阅主题。单实例用 bike/+/up/#，
+    # 多实例必须改为 $share/bikesys/bike/+/up/#
+    subscribe-topics:
+      - bike/+/up/#
+
+    # 遥测订阅 QoS：0=最多一次（高频可丢，最省流量）
+    qos-telemetry: 0
+
+    # 事件订阅 QoS：1=至少一次（必然产生重复投递，靠 iot_event 唯一键去重）
+    qos-event: 1

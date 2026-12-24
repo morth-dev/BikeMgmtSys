@@ -1,7 +1,7 @@
 <template>
   <div class="login-container">
     <div class="login-box">
-      <h1>自行车管理系统</h1>
+      <h1>电动自行车物联网监控系统</h1>
       <h2>用户登录</h2>
 
       <form @submit.prevent="handleLogin">
@@ -152,6 +152,7 @@ const onModalClose = () => {
 h1 {
   text-align: center;
   margin-bottom: 10px;
+  font-size: 26px;
 }
 
 h2 {

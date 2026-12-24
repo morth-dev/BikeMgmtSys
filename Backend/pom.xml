@@ -56,6 +56,18 @@
             Java 编译环境需要支持 JDK 21
         -->
         <java.version>21</java.version>
+        <!--
+            Spring AI 版本
+
+            必须与 Spring Boot 大版本匹配：
+              本项目的 Spring Boot = 4.1.1
+              Spring AI 1.x 只支持 Spring Boot 3.5.x，接入会直接冲突
+              Spring AI 2.0.x 的 starter 依赖 spring-boot-starter-webclient 4.1.0，
+              与 4.1.1 属于同一小版本线，可正常共存
+            因此这里使用 2.0.0（用 spring-ai-bom 统一管理各构件版本，
+            下面引入具体依赖时无需再写 version）
+        -->
+        <spring-ai.version>2.0.0</spring-ai.version>
     </properties>
     <!--
        ==========================
@@ -64,6 +76,27 @@
 
        dependencies 中配置项目需要使用的第三方框架和工具
    -->
+    <!--
+       ==========================
+       依赖版本管理（dependencyManagement）
+       ==========================
+
+       Spring AI 由多个构件组成（model / client-chat / starter 等），
+       逐个写版本号容易版本错配，故统一 import 官方 BOM 来锁定版本。
+       注意：BOM 只是版本清单，本身不会引入任何依赖。
+   -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.springframework.ai</groupId>
+                <artifactId>spring-ai-bom</artifactId>
+                <version>${spring-ai.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
     <dependencies>
         <!-- JPA数据库操作 -->
         <dependency>
@@ -82,6 +115,71 @@
             <groupId>com.mysql</groupId>
             <artifactId>mysql-connector-j</artifactId>
             <scope>runtime</scope>
+        </dependency>
+        <!--
+          ==========================
+          密码加密（BCrypt）
+          ==========================
+
+          只引入 spring-security-crypto（不是完整的 spring-boot-starter-security）：
+          本系统是前后端分离 + 自己实现的登录接口，不需要 Spring Security 的
+          过滤器链/表单登录/会话管理，只需要它的密码哈希算法。
+          引入完整 starter 会默认拦截所有请求并要求 HTTP Basic 认证，反而破坏现有接口。
+
+          为什么显式写 6.5.7 而不是不写版本：
+            Spring Boot 4.1.1 管理的 spring-security 版本是 7.1.1，本地仓库没有；
+            而 6.5.7 已在本地，且 BCryptPasswordEncoder 的 API 在 6/7 之间未变。
+            显式固定可避免构建时联网下载。
+
+          该构件无传递依赖，不会顺带引入 spring-security-core/web/config。
+        -->
+        <dependency>
+            <groupId>org.springframework.security</groupId>
+            <artifactId>spring-security-crypto</artifactId>
+            <version>6.5.7</version>
+        </dependency>
+        <!--
+          ==========================
+          Spring AI —— OpenAI 兼容协议 Chat 模型
+          ==========================
+
+          为什么用 openai 这个 starter 接入 DeepSeek：
+            DeepSeek 提供的是 OpenAI 兼容接口（/chat/completions、tools 字段一致），
+            所以直接复用 OpenAI 协议的 starter，只需把 base-url 指向 api.deepseek.com，
+            不必引入 DeepSeek 专用 starter，日后换通义千问/本地 Ollama 也只改配置。
+
+          该 starter 会带来：
+            - OpenAiChatModel（由 spring.ai.openai.* 配置驱动）
+            - 自动配置的 ChatClient.Builder（我们用它注册工具并构建 ChatClient）
+        -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-model-openai</artifactId>
+        </dependency>
+        <!--
+          ==========================
+          MQTT 客户端 —— Eclipse Paho（物联网接入）
+          ==========================
+
+          为什么直接用 paho，而不是 spring-integration-mqtt：
+            我们只需要「连上 broker → 订阅主题 → 回调处理报文」这三件事，
+            spring-integration-mqtt 会连带引入 spring-integration-core 整条消息框架，
+            对本项目是明显的过度设计；直连 paho 依赖更少、连接生命周期也更好控制。
+
+          为什么显式写 1.2.5 而不是不写版本：
+            Spring Boot 4.1.1 的 BOM **没有**托管 org.eclipse.paho（已在
+            spring-boot-dependencies-4.1.1.pom 中确认无 paho 条目），不写版本会直接报错。
+            1.2.5 是 mqttv3 系列当前最新版；本项目 target 为 Java 21，兼容性无问题。
+
+          该构件的用途见 config/MqttConfig.java 与 service/IotIngestService.java，
+          设计方案见 docs/物联网接入方案.md。
+
+          下载体积：jar 236KB + pom 6KB（已按项目约定测速，阿里云镜像实测 0.19 秒）。
+        -->
+        <dependency>
+            <groupId>org.eclipse.paho</groupId>
+            <artifactId>org.eclipse.paho.client.mqttv3</artifactId>
+            <version>1.2.5</version>
         </dependency>
 <!--        lombok-->
         <dependency>
