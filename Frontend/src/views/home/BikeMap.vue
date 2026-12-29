@@ -171,9 +171,9 @@ const STATUS_COLORS = {
   3: '#f56c6c'
 }
 
-// 尚无车辆上报坐标时的默认视野（上海人民广场附近）
-const DEFAULT_CENTER = { lng: 121.4737, lat: 31.2304 }
-const DEFAULT_ZOOM = 12
+// 尚无车辆上报坐标时的默认视野（天津工业大学东1门附近：天津市西青区宾水西道延长线399号）
+const DEFAULT_CENTER = { lng: 117.118138, lat: 39.068367 }
+const DEFAULT_ZOOM = 15
 
 const statusLabel = (status) =>
   STATUS_OPTIONS.find((item) => item.value === status)?.label || '未知'

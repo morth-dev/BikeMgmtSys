@@ -10,7 +10,7 @@ import axios from 'axios'
  * 这里放宽到 60 秒，与后端 application.yaml 中的 timeout 保持一致。
  */
 const request = axios.create({
-    baseURL: 'http://localhost:8080',
+    baseURL: '/',
     timeout: 60000
 })
 

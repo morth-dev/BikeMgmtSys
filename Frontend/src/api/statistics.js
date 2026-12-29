@@ -5,7 +5,7 @@ import axios from 'axios'
  * 与其它 api 模块同配置（5 秒超时足够：都是数据库聚合查询，不调用大模型）
  */
 const request = axios.create({
-    baseURL: 'http://localhost:8080',
+    baseURL: '/',
     timeout: 5000
 })
 
